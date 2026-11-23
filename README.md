@@ -4,7 +4,7 @@ An evidence-grounded research assistant built as a practical Agentic AI engineer
 
 ## Project status
 
-**Milestone 1 — Foundation:** Initial repository structure and validated research-plan schemas. Features are marked complete only after implementation and testing.
+**Milestone 1 — Foundation:** Repository setup, validated schemas, and an OpenAI-backed research planner with offline unit tests.
 
 ## Objective
 
@@ -16,7 +16,7 @@ Given a research question, ResearchPilot AI will progressively support:
 5. Structured report generation with citations.
 6. Automated evaluation and bounded agent execution.
 
-## Initial architecture
+## Architecture
 
 ```text
 User query -> Input validation -> Research planner -> Validated research plan
@@ -28,40 +28,37 @@ User query -> Input validation -> Research planner -> Validated research plan
 
 - Python 3.11+
 - Pydantic v2 for validated data models
-- OpenAI API for language-model calls
+- OpenAI Python SDK (Responses API structured parsing)
 - pytest for automated tests
-- LangGraph, FastAPI, SQLite and Streamlit will be introduced in later milestones.
+- LangGraph, FastAPI, SQLite and Streamlit are planned for later milestones.
 
 ## Repository structure
 
 ```text
 ResearchPilot-AI/
-├── README.md
-├── requirements.txt
-├── .gitignore
+├── agents/
+│   └── planner.py
+├── app/
+│   └── config.py
+├── core/
+│   └── schemas.py
+├── tests/
+│   ├── test_planner.py
+│   └── test_schemas.py
 ├── .env.example
-├── app/config.py
-└── core/schemas.py
+├── .gitignore
+├── requirements.txt
+└── README.md
 ```
 
 ## Setup
 
-Create a virtual environment:
+Create and activate a virtual environment:
 
 ```bash
 python -m venv .venv
-```
-
-Activate it on Linux/macOS:
-
-```bash
-source .venv/bin/activate
-```
-
-Activate it on Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
+source .venv/bin/activate       # Linux/macOS
+# .venv\\Scripts\\Activate.ps1  # Windows PowerShell
 ```
 
 Install dependencies:
@@ -72,13 +69,30 @@ pip install -r requirements.txt
 
 Copy `.env.example` to `.env` and add your OpenAI API key locally. Never commit the real `.env` file or expose API keys in notebooks, screenshots, logs or source code.
 
+## Run tests (no API key or network required)
+
+```bash
+python -m pytest -q
+```
+
+## Generate a research plan
+
+From the repository root, after configuring `.env`:
+
+```bash
+python -c "from core.schemas import ResearchRequest; from agents.planner import generate_research_plan; print(generate_research_plan(ResearchRequest(query='How is generative AI changing clinical research workflows?', depth='standard')).model_dump_json(indent=2))"
+```
+
+This makes a real API request and may incur API charges. Unit tests use a fake client and do not call the API.
+
 ## Current implementation
 
 - Pydantic schemas for research requests and research plans.
-- Environment-based configuration with optional API-key loading.
-- API-key validation is performed when an API-backed operation is requested, not when the package is imported.
+- Environment-based configuration with API-key validation at call time.
+- Research planner using OpenAI structured output parsing.
+- Dependency injection for deterministic, offline tests.
 
-## Development principles
+## Engineering constraints
 
 - Validate inputs and model outputs.
 - Treat retrieved web content as untrusted.
@@ -91,8 +105,8 @@ Copy `.env.example` to `.env` and add your OpenAI API key locally. Never commit 
 
 - [x] Repository foundation
 - [x] Initial configuration and schemas
-- [ ] Research planner implementation
-- [ ] Planner unit tests
+- [x] Research planner implementation
+- [x] Planner unit tests
 - [ ] Search and extraction
 - [ ] Evidence storage and retrieval
 - [ ] Agent orchestration
