@@ -8,16 +8,19 @@ from app.config import Settings
 from core.schemas import ResearchPlan, ResearchRequest
 
 
-def valid_plan() -> ResearchPlan:
+def valid_plan(depth="deep") -> ResearchPlan:
+    question_counts = {"quick": 2, "standard": 4, "deep": 7}
+    query_counts = {"quick": 3, "standard": 6, "deep": 10}
     return ResearchPlan(
+        depth=depth,
         objective="Assess the adoption and measurable impact of generative AI.",
         research_questions=[
-            "Which sectors report the highest adoption?",
-            "What measurable productivity outcomes are reported?",
+            f"Which sector reports adoption pattern {i}?"
+            for i in range(question_counts[depth])
         ],
         search_queries=[
-            "2025 generative AI enterprise adoption survey",
-            "peer reviewed generative AI productivity study",
+            f"{2025 - i} generative AI enterprise adoption survey"
+            for i in range(query_counts[depth])
         ],
         source_types=["peer-reviewed studies", "official industry surveys"],
         deliverables=["Evidence matrix", "Summary of adoption patterns"],
@@ -63,7 +66,7 @@ def test_generate_research_plan_uses_structured_output():
 
 
 def test_generate_research_plan_validates_mapping_output():
-    expected = valid_plan()
+    expected = valid_plan(depth="standard")
     client = FakeClient(expected.model_dump())
 
     result = generate_research_plan(
@@ -93,6 +96,20 @@ def test_invalid_model_mapping_is_rejected():
     with pytest.raises(ValidationError):
         generate_research_plan(
             ResearchRequest(query="What drives renewable energy adoption?"),
+            client=client,
+            settings=Settings(openai_model="test-model"),
+        )
+
+
+def test_plan_depth_must_match_request_depth():
+    client = FakeClient(valid_plan(depth="quick"))
+
+    with pytest.raises(ValueError, match="does not match requested depth"):
+        generate_research_plan(
+            ResearchRequest(
+                query="What drives renewable energy adoption?",
+                depth="standard",
+            ),
             client=client,
             settings=Settings(openai_model="test-model"),
         )
