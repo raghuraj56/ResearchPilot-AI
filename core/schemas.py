@@ -2,7 +2,14 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+_DEPTH_LIMITS = {
+    "quick": {"research_questions": (2, 3), "search_queries": (3, 5)},
+    "standard": {"research_questions": (4, 6), "search_queries": (6, 10)},
+    "deep": {"research_questions": (7, 10), "search_queries": (10, 16)},
+}
 
 
 class ResearchRequest(BaseModel):
@@ -30,6 +37,7 @@ class ResearchPlan(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
+    depth: Literal["quick", "standard", "deep"]
     objective: str = Field(min_length=10, max_length=1000)
     research_questions: list[str] = Field(min_length=1, max_length=12)
     search_queries: list[str] = Field(min_length=1, max_length=20)
@@ -50,3 +58,16 @@ class ResearchPlan(BaseModel):
         if any(not item for item in cleaned):
             raise ValueError("List items must not be empty.")
         return cleaned
+
+    @model_validator(mode="after")
+    def validate_depth_specific_counts(self):
+        """Ensure plan coverage matches the requested research depth."""
+        limits = _DEPTH_LIMITS[self.depth]
+        for field_name, (minimum, maximum) in limits.items():
+            count = len(getattr(self, field_name))
+            if not minimum <= count <= maximum:
+                raise ValueError(
+                    f"{self.depth} plans require {minimum}-{maximum} "
+                    f"{field_name.replace('_', ' ')}; received {count}."
+                )
+        return self
