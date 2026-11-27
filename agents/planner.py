@@ -64,7 +64,15 @@ def generate_research_plan(
         )
 
     if isinstance(parsed, ResearchPlan):
-        return parsed
+        plan = parsed
+    else:
+        # Defensive validation for compatible clients returning a plain mapping.
+        plan = ResearchPlan.model_validate(parsed)
 
-    # Defensive validation for compatible clients returning a plain mapping.
-    return ResearchPlan.model_validate(parsed)
+    if plan.depth != request.depth:
+        raise ValueError(
+            f"Generated plan depth '{plan.depth}' does not match requested "
+            f"depth '{request.depth}'."
+        )
+
+    return plan
